@@ -1,0 +1,14 @@
+---
+config:
+  xyChart:
+    curve: monotoneX
+description: >-
+  A line chart with xyChart.curve set to monotoneX, showing smooth lines through
+  every data point in the plot area (#9550).
+---
+xychart
+  title "Smooth line curves"
+  x-axis [Jan, Feb, Mar, Apr, May, Jun]
+  y-axis "Value" 0 --> 100
+  line "Oscillating" [10, 80, 20, 90, 15, 70]
+  line "Steady" [20, 30, 40, 50, 60, 70]

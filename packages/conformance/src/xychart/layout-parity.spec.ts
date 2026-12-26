@@ -59,6 +59,8 @@ import type { V12DataLabel, V12Rect } from './v12-data-labels.ts';
  *   printed `<br>` and line breaks in one line).
  * - `#683 spaced words`: the source is not compared (v12 joined the words of unquoted text,
  *   v13 keeps one space between them, `spacedWords`).
+ * - `#9550 curve interpolation`: a fixture with a non-linear `xyChart.curve` is not compared
+ *   (v12 has no curve option and always draws straight line segments).
  * - `v12: a negative titlePadding …`: a value outside the schema, taken as v12 takes it; v12
  *   itself then draws the title over the plot, which the invariant reports.
  * Data labels use each bar plot's own values (D382; v12 used plot 0's) at one size for every
@@ -460,7 +462,13 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
     const drawn = v12Drawn(captured, item, name);
     // Acceptance is the parser gates' (listed divergences, detection); compare what both draw.
     if (!m || !drawn) continue;
-    const skip = spacedWords(item.source) ? '#683 spaced words' : notCompared(m);
+    const curve = xyChartConfig(item.source, {}).curve;
+    const skip =
+      typeof curve === 'string' && curve !== 'linear'
+        ? '#9550 curve interpolation'
+        : spacedWords(item.source)
+          ? '#683 spaced words'
+          : notCompared(m);
     if (skip) {
       list(skip, item.id);
       continue;
@@ -505,14 +513,14 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
 
 describe('xychart layout parity with v12', () => {
   it('equals v12 on the e2e corpus, to 0.01 px', () => {
-    expect(corpus.length).toBe(68);
+    expect(corpus.length).toBe(69);
     const { problems, listed, compared } = compare(corpus, undefined);
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
     // fixture are not compared. v12 wrote the automatic-range fixture's data labels at a size
     // under 1; v13 draws those that fit (D611). Zero-spanning bar charts draw bars from zero, and
     // labels clear colliding lines and point labels (D857, #1374). Out-of-range lines clip to the
-    // plot box (#9283).
+    // plot box (#9283). The curve fixture is not compared because v12 has no `xyChart.curve` (#9550).
     expect([...listed]).toEqual([
       [
         'D857 bars from zero',
@@ -557,6 +565,7 @@ describe('xychart layout parity with v12', () => {
         'line clipped to the plot box',
         ['e2e/diagrams/xychart/nightly-check/line-clipped-to-plot-area.mmd'],
       ],
+      ['#9550 curve interpolation', ['e2e/diagrams/xychart/nightly-check/line-curve-monotone.mmd']],
       ['#683 spaced words', ['e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd']],
     ]);
     expect(compared).toBe(64);
@@ -570,6 +579,7 @@ describe('xychart layout parity with v12', () => {
       const allowed = [
         'D385 line break',
         '#683 spaced words',
+        '#9550 curve interpolation',
         'D383 label too small',
         'D857 bars from zero',
         'D857 label collision avoidance',
@@ -588,6 +598,7 @@ describe('xychart layout parity with v12', () => {
     expect(problems.slice(0, 30)).toEqual([]);
     expect([...listed.keys()].sort()).toEqual([
       '#683 spaced words',
+      '#9550 curve interpolation',
       'D383 label too small',
       'D383 missing value',
       'D385 line break',
