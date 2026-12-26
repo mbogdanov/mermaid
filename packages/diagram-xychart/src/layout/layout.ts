@@ -45,6 +45,7 @@ import {
   type PendingPointLabel,
 } from './clear.ts';
 import { NORMAL_WEIGHT, XYCHART_METRICS } from './metrics.ts';
+import { curvePoints } from './curve.ts';
 import { linePath } from './scale.ts';
 import { place, textMeasure, type Measured, type TextMeasure } from './text.ts';
 import type {
@@ -163,6 +164,7 @@ export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): X
     texts,
     missing,
     lineWidth,
+    curve: options.curve,
   });
   if (missing.size > 0)
     warn(
@@ -473,6 +475,27 @@ function clipLine(all: readonly (Point | undefined)[], sides: Sides): Point[][] 
   return out;
 }
 
+/** Like {@link clipLine}, but curves each contiguous run before clipping it to `sides` (#9550). */
+function clipCurvedLine(
+  all: readonly (Point | undefined)[],
+  sides: Sides,
+  curve: XyChartOptions['curve'],
+  horizontal: boolean
+): Point[][] {
+  const out: Point[][] = [];
+  let run: Point[] = [];
+  const flush = (): void => {
+    if (run.length > 0) clipRun(curvePoints(run, curve, horizontal), sides, out);
+    run = [];
+  };
+  for (const p of all) {
+    if (p) run.push(p);
+    else flush();
+  }
+  flush();
+  return out;
+}
+
 /**
  * v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, clipped to the plot box
  * (D935, #9283) so out-of-range values keep the canvas size and do not draw over the title or axes.
@@ -482,7 +505,12 @@ function linePlot(
   box: Rect,
   { xAxis, yAxis }: Axes,
   horizontal: boolean,
-  labels: { readonly font: FontKey; readonly texts: TextMeasure; readonly lineWidth: number },
+  labels: {
+    readonly font: FontKey;
+    readonly texts: TextMeasure;
+    readonly lineWidth: number;
+    readonly curve: XyChartOptions['curve'];
+  },
   missing: Set<AstId>
 ): BuiltLinePlot {
   const sides: Sides = { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
@@ -496,7 +524,10 @@ function linePlot(
     return horizontal ? { datum, x: across, y: along } : { datum, x: along, y: across };
   });
   const points = all.filter((p): p is XyLinePoint => p !== undefined);
-  const runs = clipLine(all, sides);
+  const runs =
+    labels.curve === 'linear'
+      ? clipLine(all, sides)
+      : clipCurvedLine(all, sides, labels.curve, horizontal);
   const pendingLabels: PendingPointLabel[] = [];
   for (const point of points) {
     if (!inSides(point, sides)) continue;
@@ -532,6 +563,8 @@ interface BuildPlotsContext {
   readonly missing: Set<AstId>;
   /** A line's stroke width: the theme's `xyChartLineWidth`. */
   readonly lineWidth: number;
+  /** The line interpolation: `xyChart.curve` (#9550). */
+  readonly curve: XyChartOptions['curve'];
 }
 
 /** Builds bar and line plots, then attaches bar data labels and line point labels (D748, D857). */
@@ -547,7 +580,14 @@ function buildPlots(plots: readonly XyChartPlot[], ctx: BuildPlotsContext): XyPl
   const initialPointBoxes: Rect[] = [];
   const rawPlots: XyPlotLayout[] = plots.map((p, index) => {
     if (p.kind === 'bar') return barPlot(p, plot, axes, horizontal, fromZero, missing);
-    const built = linePlot(p, plot, axes, horizontal, pointLabels, missing);
+    const built = linePlot(
+      p,
+      plot,
+      axes,
+      horizontal,
+      { ...pointLabels, curve: ctx.curve },
+      missing
+    );
     lines.push(...built.obstacles);
     if (built.pendingLabels.length > 0) {
       pendingPoints.set(index, built.pendingLabels);

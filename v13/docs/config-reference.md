@@ -511,6 +511,7 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `xyChart.yAxis.axisLineWidth` | number | `2` | honoured (13.0.0) |  | Width of the axis line |
 | `xyChart.yAxis.labelRotation` | number | `0` | honoured (13.0.0) |  | Label rotation in degrees |
 | `xyChart.chartOrientation` | "vertical" \\| "horizontal" | `"vertical"` | honoured (13.0.0) |  | How to plot will be drawn horizontal or vertical |
+| `xyChart.curve` | "linear" \\| "monotoneX" \\| "natural" \\| "catmullRom" \\| "basis" \\| "step" \\| "stepBefore" \\| "stepAfter" | `"linear"` | honoured (13.0.0) | New in v13 (#9550). v12 drew every line as straight segments. `linear` keeps v12's straight path as the default. | Interpolation curve for line plots |
 | `xyChart.plotReservedSpacePercent` | number | `50` | honoured (13.0.0) |  | Minimum percent of space plots of the chart will take |
 
 ## `requirement`

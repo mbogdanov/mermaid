@@ -7,9 +7,9 @@
  * DB read the section from every source but an init `config` key, which v12 put under the
  * detected type (`xychart`), where nothing read it; v13 gives it to `xyChart` (as wardley).
  * The literals are the expected values (D658): v12's, printed once from 12.2.0 (D863, #1614),
- * with v13's where it differs (#513, D956): no `"$ref"` in an axis, and the section an init
- * `config` key gives. Value checks (`XYCHART_CONFIG_INVALID`) are gated by
- * `packages/mermaid/src/xychart.spec.ts`.
+ * with v13's where it differs (#513, D956): no `"$ref"` in an axis, the new `curve` key
+ * (#9550, default `linear`), and the section an init `config` key gives. Value checks
+ * (`XYCHART_CONFIG_INVALID`) are gated by `packages/mermaid/src/xychart.spec.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { xychart } from '@mermaid-js/diagram-xychart';
@@ -18,7 +18,12 @@ import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 
 const BODY = 'xychart\n  bar [1, 2]\n';
-const SECTION = { width: 400, showDataLabel: true, xAxis: { labelRotation: 30 } };
+const SECTION = {
+  width: 400,
+  showDataLabel: true,
+  curve: 'monotoneX',
+  xAxis: { labelRotation: 30 },
+};
 const json = JSON.stringify(SECTION);
 
 /**
@@ -38,7 +43,7 @@ const SOURCES: readonly (readonly [
   [
     'front matter',
     {},
-    `---\nconfig:\n  xyChart:\n    width: 400\n    showDataLabel: true\n    xAxis:\n      labelRotation: 30\n---\n${BODY}`,
+    `---\nconfig:\n  xyChart:\n    width: 400\n    showDataLabel: true\n    curve: monotoneX\n    xAxis:\n      labelRotation: 30\n---\n${BODY}`,
     [400, true, 30],
   ],
   ['%%{init} section', {}, `%%{init: {"xyChart": ${json}}}%%\n${BODY}`, [400, true, 30]],
@@ -117,8 +122,8 @@ describe('the xyChart config section against v12 12.2.0 (#513)', () => {
     expect(schema).toContain(`\n  ${xychart.configSection}:\n    $ref: '#/$defs/XYChartConfig'\n`);
   });
 
-  it('the generated defaults are v12’s defaultConfig.xyChart, but for the leaked "$ref"', async () => {
-    expect(xychart.configDefaults).toEqual(V12_DEFAULTS);
+  it('the generated defaults are v12’s defaultConfig.xyChart plus the new curve default', async () => {
+    expect(xychart.configDefaults).toEqual({ ...V12_DEFAULTS, curve: 'linear' });
     expect(await v13Config({}, BODY)).toEqual(xychart.configDefaults);
   });
 
@@ -126,7 +131,12 @@ describe('the xyChart config section against v12 12.2.0 (#513)', () => {
     '%s: reaches the layout under xyChart',
     async (_label, site, text, v12) => {
       const c = await v13Config(site, text);
-      expect(c).toMatchObject({ width: 400, showDataLabel: true, xAxis: { labelRotation: 30 } });
+      expect(c).toMatchObject({
+        width: 400,
+        showDataLabel: true,
+        curve: 'monotoneX',
+        xAxis: { labelRotation: 30 },
+      });
       expect(c.height).toBe(500);
       expect([c.width, c.showDataLabel, (c.xAxis as Section).labelRotation]).toEqual(v12);
     }

@@ -421,6 +421,73 @@ describe('layoutXyChart: bars and lines', () => {
     expect(line(cornerGraze).runs).toEqual([]);
     expect(line(cornerGraze).path).toBe('');
   });
+
+  it('leaves the default linear curve as the straight d3 line path (#9550)', () => {
+    const src = 'xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  line [10, 90, 20]\n';
+    const linear = line(lay(src).layout).path;
+    expect(line(lay(src, { curve: 'linear' }).layout).path).toBe(linear);
+    expect(linear).toMatch(/^M[\d.]+,[\d.]+L[\d.]+,[\d.]+L[\d.]+,[\d.]+$/);
+  });
+
+  it('draws every curve as one clipped run inside the plot box, in both orientations (#9550)', () => {
+    const src = 'xychart\n  x-axis [a, b, c, d]\n  y-axis 0 --> 100\n  line [10, 90, 20, 80]\n';
+    const curves = [
+      'monotoneX',
+      'natural',
+      'catmullRom',
+      'basis',
+      'step',
+      'stepBefore',
+      'stepAfter',
+    ] as const;
+    for (const curve of curves) {
+      for (const source of [src, src.replace('xychart', 'xychart horizontal')]) {
+        const { layout } = lay(source, { curve });
+        const p = line(layout);
+        expect(p.path).not.toBe(line(lay(source).layout).path);
+        expect(p.path.match(/M/g)).toHaveLength(1);
+        expect(p.runs).toHaveLength(1);
+        for (const run of p.runs)
+          for (const pt of run) {
+            expect(pt.x).toBeGreaterThanOrEqual(layout.plot.x - 0.01);
+            expect(pt.x).toBeLessThanOrEqual(layout.plot.x + layout.plot.width + 0.01);
+            expect(pt.y).toBeGreaterThanOrEqual(layout.plot.y - 0.01);
+            expect(pt.y).toBeLessThanOrEqual(layout.plot.y + layout.plot.height + 0.01);
+          }
+      }
+    }
+  });
+
+  it('clips a curved line to the plot box and keeps the canvas size (#9550)', () => {
+    const src =
+      'xychart\n  title "Clipped curve"\n  x-axis [a, b, c, d, e]\n  y-axis 0 --> 100\n  line [20, 40, 30, 320, 25]\n';
+    const { layout } = lay(src, { curve: 'monotoneX' });
+    const p = line(layout);
+    expect(p.runs.length).toBeGreaterThanOrEqual(1);
+    expect(layout.bounds.y).toBe(0);
+    expect(layout.bounds.height).toBe(500);
+    for (const run of p.runs)
+      for (const pt of run) {
+        expect(pt.x).toBeGreaterThanOrEqual(layout.plot.x - 0.01);
+        expect(pt.y).toBeGreaterThanOrEqual(layout.plot.y - 0.01);
+        expect(pt.y).toBeLessThanOrEqual(layout.plot.y + layout.plot.height + 0.01);
+      }
+  });
+
+  it('keeps monotoneX between adjacent values and steps at the data axis (#9550)', () => {
+    const src = 'xychart\n  x-axis [a, b, c]\n  y-axis 0 --> 100\n  line [10, 90, 20]\n';
+    const monotone = line(lay(src, { curve: 'monotoneX' }).layout);
+    const ys = (monotone.path.match(/-?\d+(?:\.\d+)?/g) ?? [])
+      .map(Number)
+      .filter((_, i) => i % 2 === 1);
+    const pointYs = monotone.points.map((pt) => pt.y);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(Math.min(...pointYs) - 0.01);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(Math.max(...pointYs) + 0.01);
+    const before = line(lay(src, { curve: 'stepBefore' }).layout);
+    const step = line(lay(src, { curve: 'stepAfter' }).layout);
+    expect(before.path).not.toBe(step.path);
+    expect(step.runs[0]!.length).toBeGreaterThan(2);
+  });
 });
 
 describe('layoutXyChart: D383, never NaN or Infinity, one warning per kind', () => {

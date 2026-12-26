@@ -44,5 +44,6 @@ export const xyChartConfigDefaults: XYChartConfig = {
     "labelRotation": 0
   },
   "chartOrientation": "vertical",
+  "curve": "linear",
   "plotReservedSpacePercent": 50
 };

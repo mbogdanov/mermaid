@@ -81,6 +81,24 @@ A line chart offers the capability to graphically depict lines.
 1. `line [2.3, 45, .98, -3.4]` it can have all valid numeric values.
 2. `line "series name" [2.3, 45, .98, -3.4]` adds the line to the legend.
 
+### Line curve
+
+Set `xyChart.curve` to draw line plots with a smooth or stepped interpolation. `linear` (the default) keeps straight segments. The other values are `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore` and `stepAfter`. The option applies to every line plot in the chart, in vertical and horizontal charts.
+
+```mermaid-example
+---
+config:
+  xyChart:
+    curve: monotoneX
+---
+xychart
+  title "Smooth line charts"
+  x-axis [Jan, Feb, Mar, Apr, May, Jun]
+  y-axis "Value" 0 --> 100
+  line "Oscillating" [10, 80, 20, 90, 15, 70]
+  line "Steady" [20, 30, 40, 50, 60, 70]
+```
+
 ### Bar chart
 
 A bar chart offers the capability to graphically depict bars.
@@ -131,6 +149,7 @@ xychart
 | plotReservedSpacePercent | Minimum space plots will take inside the chart                |      50       |
 | showDataLabel            | Should show the value corresponding to the bar within the bar |     false     |
 | showDataLabelOutsideBar  | If showing data label then show it outside the bar.           |     false     |
+| curve                    | Interpolation curve for line plots: `linear`, `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore`, `stepAfter` |  'linear'  |
 
 ### AxisConfig
 

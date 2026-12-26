@@ -16,6 +16,9 @@ const ALLOWED: Readonly<Record<string, string>> = {
   '180': 'degrees to radians',
   '270': "v12's left axis title rotation (degrees)",
   '1e-6': 'the float tolerance of the invariant checks',
+  '3': 'curve degree and cubic polynomial factors (#9550)',
+  '6': 'cubic spline and B-spline scaling factor (#9550)',
+  '16': 'curve samples per segment (#9550)',
 };
 
 const DIR = join(REPO_ROOT, 'packages/diagram-xychart/src/layout');

@@ -4375,6 +4375,15 @@ export const configSchema: ConfigSchema = {
             "since": "13.0.0"
           }
         },
+        "curve": {
+          "description": "Interpolation curve for line plots",
+          "default": "linear",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "New in v13 (#9550). v12 drew every line as straight segments. `linear` keeps v12's straight path as the default."
+          }
+        },
         "plotReservedSpacePercent": {
           "description": "Minimum percent of space plots of the chart will take",
           "type": "number",

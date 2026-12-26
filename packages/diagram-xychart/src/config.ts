@@ -20,6 +20,19 @@ export { configNumber } from '@mermaid-js/shared/config/readers';
 
 export const XYCHART_CONFIG_INVALID = 'XYCHART_CONFIG_INVALID';
 
+/** The line interpolation names the `xyChart.curve` option accepts (#9550). */
+export const XYCHART_CURVES = [
+  'linear',
+  'monotoneX',
+  'natural',
+  'catmullRom',
+  'basis',
+  'step',
+  'stepBefore',
+  'stepAfter',
+] as const;
+export type XyChartCurve = (typeof XYCHART_CURVES)[number];
+
 /** One axis's options, every one set (`$ref` is v12's leaked key, never read). */
 export type XyChartAxisOptions = Required<Omit<XYChartAxisConfig, '$ref'>>;
 
@@ -41,6 +54,7 @@ export interface XyChartOptions
       | 'legendPadding'
       | 'chartOrientation'
       | 'plotReservedSpacePercent'
+      | 'curve'
     >
   > {
   readonly xAxis: XyChartAxisOptions;
@@ -52,7 +66,7 @@ export const XYCHART_SECTION = 'xyChart';
 
 type Warn = (w: Warning) => void;
 type Section = Readonly<Record<string, unknown>> | undefined;
-type TopOptions = Omit<XyChartOptions, 'xAxis' | 'yAxis' | 'chartOrientation'>;
+type TopOptions = Omit<XyChartOptions, 'xAxis' | 'yAxis' | 'chartOrientation' | 'curve'>;
 
 /*
  * The generated defaults are typed `XYChartConfig`, whose keys are all optional, so these casts
@@ -63,6 +77,7 @@ const {
   xAxis: X_AXIS_DEFAULTS,
   yAxis: Y_AXIS_DEFAULTS,
   chartOrientation: _orientation,
+  curve: _curve,
   ...TOP_LEVEL_DEFAULTS
 } = xyChartConfigDefaults;
 const DEFAULTS = TOP_LEVEL_DEFAULTS as TopOptions;
@@ -122,6 +137,21 @@ function orientationOf(value: unknown, warn: Warn): XyChartOptions['chartOrienta
   return value === 'horizontal' ? 'horizontal' : 'vertical';
 }
 
+/** `xyChart.curve`: a known curve name, else `linear`, with one warning (#9550). */
+function curveOf(value: unknown, warn: Warn): XyChartCurve {
+  if (value === undefined) return 'linear';
+  if (typeof value === 'string' && (XYCHART_CURVES as readonly string[]).includes(value))
+    return value as XyChartCurve;
+  invalid(
+    warn,
+    `${XYCHART_SECTION}.curve`,
+    value,
+    `one of ${XYCHART_CURVES.join(', ')}`,
+    '"linear"'
+  );
+  return 'linear';
+}
+
 /** The layout's options from the resolved `xyChart` section. */
 export function xyChartOptions(section: Section, warn: Warn = ignoreWarning): XyChartOptions {
   const axis = (key: 'xAxis' | 'yAxis'): XyChartAxisOptions => {
@@ -135,6 +165,7 @@ export function xyChartOptions(section: Section, warn: Warn = ignoreWarning): Xy
   return {
     ...read(DEFAULTS, section, XYCHART_SECTION, warn),
     chartOrientation: orientationOf(section?.chartOrientation, warn),
+    curve: curveOf(section?.curve, warn),
     xAxis: axis('xAxis'),
     yAxis: axis('yAxis'),
   };

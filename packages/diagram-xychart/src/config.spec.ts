@@ -19,6 +19,7 @@ const OPTIONS = [
   'legendPadding',
   'chartOrientation',
   'plotReservedSpacePercent',
+  'curve',
   'xAxis',
   'yAxis',
 ];
@@ -77,5 +78,17 @@ describe('xyChartOptions', () => {
       'vertical',
     ]);
     expect(o.yAxis.tickLength).toBe(5);
+  });
+
+  it('reads curve names and warns once for an unknown curve, drawing linear (#9550)', () => {
+    const warnings: Warning[] = [];
+    const good = xyChartOptions({ curve: 'monotoneX' }, (w) => warnings.push(w));
+    expect(good.curve).toBe('monotoneX');
+    expect(warnings).toEqual([]);
+    const bad = xyChartOptions({ curve: 'smooth' }, (w) => warnings.push(w));
+    expect(bad.curve).toBe('linear');
+    expect(warnings.map((w) => [w.code, w.path])).toEqual([
+      [XYCHART_CONFIG_INVALID, 'xyChart.curve'],
+    ]);
   });
 });

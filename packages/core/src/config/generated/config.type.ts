@@ -1668,6 +1668,10 @@ yAxis?: XYChartAxisConfig
  */
 chartOrientation?: "vertical" | "horizontal"
 /**
+ * Interpolation curve for line plots
+ */
+curve?: "linear" | "monotoneX" | "natural" | "catmullRom" | "basis" | "step" | "stepBefore" | "stepAfter"
+/**
  * Minimum percent of space plots of the chart will take
  */
 plotReservedSpacePercent?: number
